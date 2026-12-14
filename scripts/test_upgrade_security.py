@@ -202,8 +202,15 @@ class UpgradeSecurityTests(unittest.TestCase):
             with self.subTest(extras=extras):
                 stage = self.base / str(index)
                 stage.mkdir()
+                payload = self.make_zip(extras)
+                # The Windows ZIP writer normalizes backslashes. Restore the
+                # exact fixture bytes in both filename headers before testing.
+                if extras[0][0] == 'agent-guild/scripts\\evil.py':
+                    raw = extras[0][0].encode('ascii')
+                    payload = payload.replace(raw.replace(b'\\', b'/'), raw)
+                    self.assertIn(raw, payload)
                 with self.assertRaises(ValueError):
-                    self.ag._extract_verified_release(self.make_zip(extras), stage, VERSION)
+                    self.ag._extract_verified_release(payload, stage, VERSION)
                 self.assertEqual(list(stage.iterdir()), [])
         self.assertFalse((self.base / "outside").exists())
 

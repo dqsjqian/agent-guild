@@ -435,6 +435,8 @@ def atomic_write_json(path: Path, data) -> None:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
             f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())  # Windows requires a writable handle.
         os.replace(tmp, path)
     except BaseException:
         try:
@@ -469,8 +471,22 @@ def _append_lock(path: Path):
             if not stream.tell():
                 stream.write(b"0")
                 stream.flush()
-            stream.seek(0)
-            msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
+            # LK_LOCK retries once a second, only ten times. A burst of
+            # short-lived writers can exhaust that even with no deadlock.
+            import errno
+            import time
+            from threading import Event
+            deadline = time.monotonic() + 20
+            retry = Event()
+            while True:
+                stream.seek(0)
+                try:
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError as exc:
+                    if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK) or time.monotonic() >= deadline:
+                        raise
+                    retry.wait(0.025)
         else:
             import fcntl
             fcntl.flock(stream.fileno(), fcntl.LOCK_EX)

@@ -15,9 +15,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
+# Windows System32/bash.exe is a WSL launcher, not Git Bash.
+BASH = shutil.which('bash')
+if os.name == 'nt':
+    git_bash = Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / 'Git/bin/bash.exe'
+    BASH = str(git_bash) if git_bash.is_file() else None
 
 
-@unittest.skipUnless(shutil.which("bash"), "需要 bash 测试 shell 安装器")
+@unittest.skipUnless(BASH, "需要 bash 测试 shell 安装器")
 class ShellInstallerTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="ag-install-test-")
@@ -96,7 +101,7 @@ urllib.request.build_opener = lambda *args, **kwargs: Opener()
         env = dict(self.env)
         if fail:
             env["MOCK_DOWNLOAD_FAIL"] = fail
-        return subprocess.run(["bash", str(self.repo / "scripts/install.sh")],
+        return subprocess.run([BASH, (self.repo / 'scripts/install.sh').as_posix()],
                               env=env, capture_output=True, text=True)
 
     def assertInstalled(self, result):
@@ -192,6 +197,7 @@ class InstallerContractTests(unittest.TestCase):
     def test_both_wrappers_use_same_local_python_verifier(self):
         for name in ("install.sh", "install.ps1"):
             body = (ROOT / "scripts" / name).read_text(encoding="utf-8-sig")
+            self.assertIn(json.loads((ROOT / 'manifest.json').read_bytes())['skill_version'], body)
             self.assertIn("ag._install_release(sys.argv[2])", body)
             self.assertIn("AGENT_GUILD_PYTHON", body)
             self.assertIn("AGENT_GUILD_VERSION", body)

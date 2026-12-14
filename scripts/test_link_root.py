@@ -43,7 +43,7 @@ class LinkRootTests(unittest.TestCase):
 
     def link(self, path, target):
         try:
-            path.symlink_to(target, target_is_directory=True)
+            path.symlink_to(Path(target), target_is_directory=True)
         except (OSError, NotImplementedError) as exc:
             self.skipTest(f"symlink support unavailable: {exc}")
 
@@ -80,7 +80,7 @@ class LinkRootTests(unittest.TestCase):
         self.link(self.root / "foreign", "../external")
         self.assertEqual(self.run_command(apply=False)[0], 0)
         self.assertFalse(self.root.is_symlink())
-        self.assertEqual(os.readlink(self.root / "foreign"), "../external")
+        self.assertEqual(os.readlink(self.root / "foreign"), str(Path('..') / 'external'))
         self.assertFalse((self.guild / "foreign").exists())
         self.assert_original_target()
 
@@ -107,8 +107,7 @@ class LinkRootTests(unittest.TestCase):
         self.assertEqual(self.run_command()[0], 1)
         self.assertFalse(self.root.is_symlink())
         self.assert_original_target()
-        self.assertEqual(os.readlink(self.guild / "foreign"),
-                         str(self.base / "missing"))
+        self.assertEqual((self.guild / 'foreign').resolve(), self.base / 'missing')
 
     def test_same_name_same_target_is_redundant(self):
         self.link(self.root / "foreign", "../external")

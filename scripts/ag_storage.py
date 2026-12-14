@@ -126,10 +126,5 @@ def _write_bytes(path, data):
 
 def _write_json(api, path, value):
     _path(path, "file", missing=True)
-    api.atomic_write_json(path, value)
-    descriptor = os.open(str(path), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
-    try:
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
+    api.atomic_write_json(path, value)  # flush the writer before replacing
     _sync_dir(path.parent)
