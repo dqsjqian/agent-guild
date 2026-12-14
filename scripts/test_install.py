@@ -107,8 +107,8 @@ urllib.request.build_opener = lambda *args, **kwargs: Opener()
         skill = (package / "SKILL.md").read_text(encoding="utf-8")
         for reference in set(re.findall(r"references/[\w.-]+\.md", skill)):
             self.assertTrue((package / reference).is_file(), reference)
-        for module in ("ag.py", "ag_tasks.py", "ag_history.py", "ag_retention.py"):
-            self.assertTrue((package / "scripts" / module).is_file(), module)
+        for rel in json.loads((package / 'manifest.json').read_bytes())['scripts'].values():
+            self.assertTrue((package / rel).is_file(), rel)
         self.assertTrue((self.central / "handoff/active").is_dir())
         self.assertTrue((self.central / "messages/inbox").is_dir())
         self.assertFalse((self.central / "handoff/shared-state/current-focus.md").exists())

@@ -16,8 +16,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-@unittest.skipUnless(shutil.which("bash") and shutil.which("zip"),
-                     "bash and zip are required for packaging")
 class PackageTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="ag-package-test-")
@@ -31,7 +29,7 @@ class PackageTests(unittest.TestCase):
         env = dict(os.environ, HOME=str(self.base),
                    PATH=str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"],
                    PYTHONDONTWRITEBYTECODE="1")
-        return subprocess.run(["bash", str(self.repo / "scripts/package.sh"),
+        return subprocess.run([sys.executable, str(self.repo / "scripts/package_skill.py"),
                                str(output)], cwd=self.base, env=env,
                               capture_output=True, text=True)
 
@@ -51,7 +49,8 @@ class PackageTests(unittest.TestCase):
             names = package.namelist()
             self.assertFalse(any(name.endswith(".sha256") for name in names))
             self.assertTrue(all(len(name.rstrip("/").split("/")) <= 3 for name in names))
-            for module in ("ag.py", "ag_tasks.py", "ag_history.py", "ag_retention.py"):
+            for module in ("ag.py", "ag_tasks.py", "ag_history.py", "ag_retention.py",
+                           "ag_search.py", "ag_memory.py", "ag_mcp.py", "ag_turns.py"):
                 self.assertIn("agent-guild/scripts/" + module, names)
             self.assertIn("agent-guild/README.md", names)
             self.assertIn("agent-guild/README_EN.md", names)

@@ -45,11 +45,11 @@ if action[0] == "audit":
         time.sleep(0.002)
 elif action[0] == "groom":
     for _ in range(8):
-        ag._groom(dict(ag.RETENTION_DEFAULTS, audit_max_lines=4, audit_keep_lines=2))
+        from ag_ledger import Ledger
+        Ledger(ag)._groom(dict(ag.RETENTION_DEFAULTS, audit_max_lines=4, audit_keep_lines=2))
         time.sleep(0.005)
 else:
-    command = action[0].replace("-", "_")
-    sys.exit(getattr(ag, "cmd_" + command)(action[1:]))
+    sys.exit(ag.dispatch(action[0], action[1:]))
 '''
 
 

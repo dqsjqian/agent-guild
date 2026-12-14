@@ -14,6 +14,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ag  # noqa: E402
+from ag_assets import Assets
 
 
 class LinkRootTests(unittest.TestCase):
@@ -34,7 +35,7 @@ class LinkRootTests(unittest.TestCase):
             "original foreign skill", encoding="utf-8")
         for patcher in (
             mock.patch.object(ag, "CENTRAL", self.central),
-            mock.patch.object(ag, "_locate_linkable_root", return_value=self.root),
+            mock.patch.object(Assets, "_locate_linkable_root", return_value=self.root),
             mock.patch.object(ag, "audit"),
         ):
             patcher.start()
@@ -49,7 +50,7 @@ class LinkRootTests(unittest.TestCase):
     def run_command(self, apply=True):
         output = io.StringIO()
         with redirect_stdout(output):
-            code = ag.cmd_link_root(["test"] + (["--apply"] if apply else []))
+            code = Assets(ag).cmd_link_root(["test"] + (["--apply"] if apply else []))
         return code, output.getvalue()
 
     def assert_original_target(self, name="foreign"):

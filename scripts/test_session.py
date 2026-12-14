@@ -2,7 +2,7 @@
 """Session-contract regression: bootstrap / recall / finish.
 
 bootstrap dumps the shared context and points at the session commands;
-recall is a read-only grep over shared memory (AND by default, --all = OR,
+recall ranks shared notes, not profiles or mail (separate words use AND, --all relaxes it,
 --limit caps output, exit 1 on no hit); finish closes a session — summary
 (stdin) into today's daily log, a last_seen refresh, and the inbox
 report / --archive-inbox split required by SPEC 3.6.
@@ -63,6 +63,8 @@ def build_guild():
         "# Universal rules\n\n- Brew coffee slowly, never rush.\n", encoding="utf-8")
     (ag.CENTRAL / "memory/shared/notes.md").write_text(
         "# Shared notes\n\nTea goes into memory/shared.\n", encoding="utf-8")
+    (ag.CENTRAL / "memory/shared/coffee.md").write_text(
+        "# Beans\n\nLikes coffee and espresso.\n\n- Brew coffee slowly, never rush.\n", encoding="utf-8")
     (ag.CENTRAL / "messages/archive/from-cara-to-alice-old.md").write_text(
         "an archived kerfluffle\n", encoding="utf-8")
     (ag.CENTRAL / "registry.json").write_text(json.dumps({
@@ -80,7 +82,7 @@ def main():
     deep = ag._session_path("log/decisions/a/b", write=True)
     check("session path write makes parents", deep.parent.is_dir(), True)
     check("session path absolute passthrough",
-          ag._session_path(Path("/tmp/abs.md")), Path("/tmp/abs.md"))
+          ag._session_path(TMP.resolve() / "abs.md"), TMP.resolve() / "abs.md")
 
     # -- atomic_append: lock-protected, never loses an append ---------------
     notes = ag.CENTRAL / "log/decisions/scratch.md"
@@ -139,7 +141,8 @@ def main():
     code, out = run(ag.cmd_recall, ["coffee"])
     check("recall exit on hit", code, 0)
     check("recall hit line",
-          "identity/profile.md:3: Likes coffee and espresso." in out, True)
+          "memory/shared/coffee.md:3: Likes coffee and espresso." in out and
+          "identity/profile.md" not in out, True)
     check("recall finds both coffee lines", out.count(".md:"), 2)
 
     code, out = run(ag.cmd_recall, ["coffee", "espresso"])  # AND: one line has both
@@ -163,11 +166,9 @@ def main():
     code, _ = run(ag.cmd_recall, ["coffee", "--limit", "many"])
     check("recall bad limit exit", code, 2)
 
-    code, out = run(ag.cmd_recall, ["kerfluffle"])  # messages/archive is searched
-    check("recall searches messages/archive", code, 0)
-    check("recall archive hit",
-          "messages/archive/from-cara-to-alice-old.md:1: an archived kerfluffle"
-          in out, True)
+    code, out = run(ag.cmd_recall, ["kerfluffle"])
+    check("recall does not search messages/archive", code, 1)
+    check("archive path excluded", "messages/archive" in out, False)
 
     # -- finish: session close-out -------------------------------------------
     day = datetime.now().strftime("%Y-%m-%d")

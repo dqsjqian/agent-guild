@@ -14,7 +14,7 @@ $Python = if ($env:AGENT_GUILD_PYTHON) { $env:AGENT_GUILD_PYTHON } else { 'pytho
 if (-not (Get-Command $Python -ErrorAction SilentlyContinue)) {
     throw '需要 Python 3.9+；可通过 AGENT_GUILD_PYTHON 指定可执行文件。'
 }
-$Version = if ($env:AGENT_GUILD_VERSION) { $env:AGENT_GUILD_VERSION } else { '4.0.0' }
+$Version = if ($env:AGENT_GUILD_VERSION) { $env:AGENT_GUILD_VERSION } else { '5.0.0' }
 $env:PYTHONDONTWRITEBYTECODE = '1'
 # 内层只用单引号，避免 PowerShell 5.1 的原生命令参数处理吞掉双引号。
 $Code = "import sys; sys.version_info >= (3, 9) or sys.exit('需要 Python 3.9+'); sys.path.insert(0, sys.argv[1]); import ag; sys.exit(ag._install_release(sys.argv[2]))"

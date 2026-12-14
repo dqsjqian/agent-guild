@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ag  # noqa: E402
+from ag_assets import Assets
 
 FAILED = []
 
@@ -97,12 +98,12 @@ def main():
     junctioned = skills / "guild-skill"
     junctioned.mkdir()
     (junctioned / "SKILL.md").write_text("x", encoding="utf-8")
-    found_before = [i["src"].name for i in ag._scan_dir(skills, "skills")]
+    found_before = [i["src"].name for i in Assets(ag)._scan_dir(skills, "skills")]
     check("adopt sees it as adoptable while undetected",
           found_before, ["guild-skill"])
     saved = fake_windows({str(junctioned): ag._TAG_MOUNT_POINT})
     try:
-        found_after = [i["src"].name for i in ag._scan_dir(skills, "skills")]
+        found_after = [i["src"].name for i in Assets(ag)._scan_dir(skills, "skills")]
         check("adopt skips a junctioned skill (no self-move)", found_after, [])
     finally:
         restore(saved)

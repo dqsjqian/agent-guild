@@ -5,3 +5,10 @@ __pycache__/
 node_modules/
 .venv/
 *.log
+*.pyc
+venv/
+.workbuddy/
+.skills_data/
+dist/
+*.zip
+*.zip.sha256
