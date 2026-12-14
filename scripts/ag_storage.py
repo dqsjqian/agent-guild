@@ -61,7 +61,12 @@ def _read_bytes(path, limit=None):
     _require(bool(before.st_mode & 0o444), "文件没有读取权限：" + str(path), "permission_denied")
     if limit is not None:
         _require(before.st_size <= limit, "数据文件过大：" + str(path))
-    descriptor = os.open(str(path), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    try:
+        descriptor = os.open(str(path), os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) |
+                             getattr(os, 'O_BINARY', 0))
+    except PermissionError as exc:
+        # An ACL can deny access independently of the POSIX mode bits.
+        raise StorageError('permission_denied', 'Cannot read file: ' + str(path)) from exc
     with os.fdopen(descriptor, "rb") as stream:
         opened = os.fstat(stream.fileno())
         _require((before.st_dev, before.st_ino) == (opened.st_dev, opened.st_ino) and

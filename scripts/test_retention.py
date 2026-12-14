@@ -457,9 +457,11 @@ class RetentionTests(unittest.TestCase):
         decision = "# 文末决定\n最终决定：证据链保持只读，执行有界清理。\n"
         body = "# 过程\n" + "中间过程逐条记录，不推断结论。\n" * 6000 + decision
         snapshot = self.root / rel / "snapshots" / meta["snapshot"]
-        (snapshot / "context.md").write_text(body, encoding="utf-8")
-        manifest = json.loads((snapshot / "manifest.json").read_text(encoding="utf-8"))
-        manifest["context"] = T._hash(body.encode("utf-8"))
+        # Match the byte-oriented snapshot writer, including on Windows.
+        payload = body.encode('utf-8')
+        (snapshot / 'context.md').write_bytes(payload)
+        manifest = json.loads((snapshot / 'manifest.json').read_text(encoding='utf-8'))
+        manifest['context'] = T._hash(payload)
         (snapshot / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
         plan = R._task_plan(self.api, meta["id"], "retire-plan")
         summary = plan["summary"]

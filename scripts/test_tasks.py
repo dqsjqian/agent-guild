@@ -737,10 +737,27 @@ class TaskTests(unittest.TestCase):
     def test_unreadable_metadata_is_not_treated_as_empty(self):
         first = self.create()
         metadata = Path(first["package"]) / "meta.json"
+        original_open = os.open
+
+        def deny_metadata(path, *args, **kwargs):
+            if Path(path) == metadata:
+                raise PermissionError('access denied by file ACL')
+            return original_open(path, *args, **kwargs)
+
+        with mock.patch.object(os, 'open', side_effect=deny_metadata):
+            error = self.invoke('list', expected=1)
+            self.assertEqual(error['error'], 'permission_denied')
+            self.assertNotIn('items', error)
+
+        # On Windows chmod(0) sets the read-only attribute, not a deny-read ACL.
         metadata.chmod(0)
         try:
-            error = self.invoke("list", expected=1)
-            self.assertEqual(error["error"], "permission_denied")
+            if os.name == 'nt':
+                result = self.invoke('list')
+                self.assertEqual(result['items'][0]['task_id'], first['task']['task_id'])
+            else:
+                error = self.invoke('list', expected=1)
+                self.assertEqual(error['error'], 'permission_denied')
         finally:
             metadata.chmod(0o600)
 
